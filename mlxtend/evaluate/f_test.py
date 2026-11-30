@@ -115,7 +115,7 @@ def ftest(y_target, *y_model_predictions):
     f = mean_ssa / mean_ssab
 
     degrees_of_freedom_1 = num_models - 1
-    degrees_of_freedom_2 = degrees_of_freedom_1 * num_examples
+    degrees_of_freedom_2 = degrees_of_freedom_1 * (num_examples - 1)
 
     p_value = scipy.stats.f.sf(f, degrees_of_freedom_1, degrees_of_freedom_2)
 

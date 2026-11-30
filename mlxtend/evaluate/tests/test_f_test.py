@@ -481,3 +481,22 @@ def test_on_dataset():
 
     assert round(f, 3) == 3.873
     assert round(p_value, 3) == 0.022
+
+
+def test_degrees_of_freedom_small_sample():
+    # Regression test: the F statistic MSA/MSAB follows an
+    # F((M-1), (M-1)*(n-1)) distribution, consistent with the
+    # divisor of MSAB and with Looney (1988); previously the second
+    # degree of freedom was mistakenly set to (M-1)*n.
+    from scipy.stats import f as f_dist
+
+    y_true = np.array([1, 0, 1, 0, 1])
+    y_1 = np.array([1, 1, 1, 0, 1])
+    y_2 = np.array([1, 0, 1, 0, 1])
+    y_3 = np.array([0, 0, 1, 0, 1])
+
+    f_stat, p_value = ftest(y_true, y_1, y_2, y_3)
+
+    df_1 = 3 - 1
+    df_2 = df_1 * (len(y_true) - 1)
+    assert round(p_value, 6) == round(f_dist.sf(f_stat, df_1, df_2), 6)

@@ -10,6 +10,7 @@ from itertools import product
 
 import numpy as np
 from sklearn.base import clone
+from sklearn.utils.validation import _check_method_params
 
 from .bootstrap_outofbag import BootstrapOutOfBag
 
@@ -123,7 +124,11 @@ def bootstrap_point632_score(
 
     fit_params : additional parameters
         Additional parameters to be passed to the .fit() function of the
-        estimator when it is fit to the bootstrap samples.
+        estimator when it is fit to the bootstrap samples. Array-like
+        ``sample_weight`` values with one entry per input sample are resampled
+        along with X and y, including Pipeline-prefixed names such as
+        ``model__sample_weight``. All other fit parameters are passed through
+        unchanged, even when their lengths match the number of input samples.
 
 
     Returns
@@ -211,8 +216,18 @@ def bootstrap_point632_score(
     scores = np.empty(dtype=float, shape=(n_splits,))
     cnt = 0
 
+    weight_params = {
+        name: value
+        for name, value in fit_params.items()
+        if name.rsplit("__", 1)[-1] == "sample_weight"
+    }
+
     for train, test in oob.split(X):
-        cloned_est.fit(X[train], y[train], **fit_params)
+        fit_params_boot = {
+            **fit_params,
+            **_check_method_params(X, weight_params, indices=train),
+        }
+        cloned_est.fit(X[train], y[train], **fit_params_boot)
 
         # get the prediction probability
         # for binary class uses the last column

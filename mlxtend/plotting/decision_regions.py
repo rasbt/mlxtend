@@ -90,10 +90,10 @@ def plot_decision_regions(
     clf : Classifier object.
         Must have a .predict method.
 
-    feature_index : array-like (default: (0,) for 1D, (0, 1) otherwise)
-        Feature indices to use for plotting. The first index in
-        `feature_index` will be on the x-axis, the second index will be
-        on the y-axis.
+    feature_index : array-like or None (default: None)
+        Feature indices for the x- and y-axes, in that order. By default,
+        features are plotted in column order. For more than two features,
+        the two columns left free by `filler_feature_values` are plotted.
 
     filler_feature_values : dict (default: None)
         Only needed for number features > 2. Dictionary of feature
@@ -192,8 +192,7 @@ def plot_decision_regions(
                 "feature_index is {}".format(X.shape, feature_index)
             )
     else:
-        feature_index = (0, 1)
-        x_index, y_index = feature_index
+        x_index, y_index = 0, 1
     # Extra input validation for higher number of training features
 
     if dim > 2:
@@ -213,7 +212,11 @@ def plot_decision_regions(
         column_check = np.zeros(dim, dtype=bool)
         for idx in filler_feature_values:
             column_check[idx] = True
-        for idx in feature_index:
+        if feature_index is None:
+            free_columns = np.flatnonzero(~column_check)
+            if len(free_columns) == 2:
+                x_index, y_index = free_columns
+        for idx in (x_index, y_index):
             column_check[idx] = True
         if not all(column_check):
             missing_cols = np.argwhere(~column_check).flatten()

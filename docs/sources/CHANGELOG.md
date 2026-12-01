@@ -17,7 +17,7 @@ The CHANGELOG for the current development version is available at
 
 ##### Changes
 
-- Resample per-sample fit parameters, including sample weights, with their training rows in `bootstrap_point632_score` and `bias_variance_decomp`. Previously, the original weights were assigned to reordered and repeated bootstrap rows, yielding incorrect weighted estimates (via [Afloat16](https://github.com/Afloat16)).
+- Resample `sample_weight` (including Pipeline-prefixed names) with its training rows in `bootstrap_point632_score` and `bias_variance_decomp`, while preserving other fit parameters such as callbacks and validation data. Previously, the original weights were assigned to reordered and repeated bootstrap rows, yielding incorrect weighted estimates (via [Afloat16](https://github.com/Afloat16)).
 
 - Fixed `tokenizer_words_and_emoticons` joining the first emoticon to the final word when the input ends in a word ([#1206](https://github.com/rasbt/mlxtend/issues/1206) via [Afloat16](https://github.com/Afloat16)).
 

@@ -64,10 +64,12 @@ def bias_variance_decomp(
 
     fit_params : additional parameters
         Additional parameters to be passed to the .fit() function of the
-        estimator when it is fit to the bootstrap samples. Array-like values
-        with one entry per training sample, such as ``sample_weight``, are
-        resampled along with X_train and y_train. Other values are passed
-        through unchanged.
+        estimator when it is fit to the bootstrap samples. Array-like
+        ``sample_weight`` values with one entry per training sample are
+        resampled along with X_train and y_train, including Pipeline-prefixed
+        names such as ``model__sample_weight``. All other fit parameters are
+        passed through unchanged, even when their lengths match the number
+        of training samples.
 
     Returns
     ----------
@@ -113,9 +115,18 @@ def bias_variance_decomp(
 
     all_pred = np.zeros((num_rounds, y_test.shape[0]), dtype=dtype)
 
+    weight_params = {
+        name: value
+        for name, value in fit_params.items()
+        if name.rsplit("__", 1)[-1] == "sample_weight"
+    }
+
     for i in range(num_rounds):
         X_boot, y_boot, indices = _draw_bootstrap_sample(rng, X_train, y_train)
-        fit_params_boot = _check_method_params(X_train, fit_params, indices=indices)
+        fit_params_boot = {
+            **fit_params,
+            **_check_method_params(X_train, weight_params, indices=indices),
+        }
 
         # Keras support
         if estimator.__class__.__name__ in ["Sequential", "Functional"]:

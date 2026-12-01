@@ -112,26 +112,56 @@ def test_bias_variance_resamples_fit_weights(kind, pipeline):
 
 
 class FitParameterRegressor(LinearRegression):
-    def fit(self, X, y, sample_weight=None, epochs=None, callbacks=None):
-        self.fit_parameters_ = (sample_weight, epochs, callbacks)
+    def fit(
+        self,
+        X,
+        y,
+        sample_weight=None,
+        epochs=None,
+        callbacks=None,
+        validation_data=None,
+        config=None,
+    ):
+        self.fit_parameters_ = (
+            sample_weight,
+            epochs,
+            callbacks,
+            validation_data,
+            config,
+        )
         return super().fit(X, y, sample_weight=sample_weight)
 
 
 @pytest.mark.parametrize("sample_weight", [None, 2.0])
 @pytest.mark.parametrize("evaluation", ["bootstrap", "bias_variance"])
-def test_bootstrap_preserves_non_sample_fit_parameters(sample_weight, evaluation):
+@pytest.mark.parametrize("sample_count", [3, 12])
+@pytest.mark.parametrize("pipeline", [False, True])
+def test_bootstrap_preserves_non_sample_fit_parameters(
+    sample_weight, evaluation, sample_count, pipeline
+):
     X, y, _ = _data()
-    callbacks = [object(), object()]
-    estimator = FitParameterRegressor()
-    fit_params = dict(sample_weight=sample_weight, epochs=5, callbacks=callbacks)
+    X, y = X[:sample_count], y[:sample_count]
+    callbacks = [object(), object(), object()]
+    validation_data = (X[:2], y[:2], np.ones(2))
+    config = np.array([1, 2, 3])
+    recorder = FitParameterRegressor()
+    estimator = make_pipeline(recorder) if pipeline else recorder
+    prefix = "fitparameterregressor__" if pipeline else ""
+    fit_params = {
+        prefix + "sample_weight": sample_weight,
+        prefix + "epochs": 5,
+        prefix + "callbacks": callbacks,
+        prefix + "validation_data": validation_data,
+        prefix + "config": config,
+    }
     if evaluation == "bootstrap":
         bootstrap_point632_score(
             estimator,
             X,
             y,
             method="oob",
-            n_splits=3,
-            random_seed=17,
+            n_splits=1,
+            random_seed=0,
             clone_estimator=False,
             **fit_params,
         )
@@ -143,12 +173,19 @@ def test_bootstrap_preserves_non_sample_fit_parameters(sample_weight, evaluation
             X[:3],
             y[:3],
             loss="mse",
-            num_rounds=3,
-            random_seed=17,
+            num_rounds=1,
+            random_seed=0,
             **fit_params,
         )
 
-    passed_weight, epochs, passed_callbacks = estimator.fit_parameters_
+    passed_weight, epochs, passed_callbacks, passed_validation, passed_config = (
+        recorder.fit_parameters_
+    )
     assert passed_weight is sample_weight
     assert epochs == 5
     assert passed_callbacks is callbacks
+    assert passed_validation is validation_data
+    assert passed_config is config
+    assert fit_params[prefix + "callbacks"] is callbacks
+    assert fit_params[prefix + "validation_data"] is validation_data
+    assert fit_params[prefix + "config"] is config

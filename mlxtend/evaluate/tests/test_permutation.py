@@ -97,3 +97,20 @@ def test_paired_runs_exact():
 def test_paired_invalid_lengths():
     msg = "x and y must have the same" " length if `paired=True`"
     assert_raises(ValueError, msg, permutation_test, [1, 2, 3], [3, 4], paired=True)
+
+
+def test_invalid_num_rounds_approximate():
+    for num_rounds in (0, -5):
+        msg = (
+            "num_rounds must be a positive integer if "
+            f'method="approximate", got {num_rounds}'
+        )
+        assert_raises(
+            ValueError,
+            msg,
+            permutation_test,
+            [1, 2, 3],
+            [3, 4, 5],
+            method="approximate",
+            num_rounds=num_rounds,
+        )

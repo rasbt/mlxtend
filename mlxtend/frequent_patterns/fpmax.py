@@ -88,8 +88,7 @@ def fpmax(
 
     if max_len is not None and (not isinstance(max_len, int) or max_len < 1):
         raise ValueError(
-            "`max_len` must be a positive integer or None. "
-            "Got %s." % max_len
+            "`max_len` must be a positive integer or None. " "Got %s." % max_len
         )
 
     colname_map = None

@@ -127,8 +127,7 @@ class FPTestErrors(object):
         for max_len in (0, -1):
             assert_raises(
                 ValueError,
-                "`max_len` must be a positive integer or None. "
-                "Got %s." % max_len,
+                "`max_len` must be a positive integer or None. " "Got %s." % max_len,
                 self.fpalgo,
                 self.df,
                 max_len=max_len,

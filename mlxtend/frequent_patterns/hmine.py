@@ -83,6 +83,11 @@ def hmine(
             "number within the interval `(0, 1]`. "
             "Got %s." % min_support
         )
+
+    if max_len is not None and (not isinstance(max_len, int) or max_len < 1):
+        raise ValueError(
+            "`max_len` must be a positive integer or None. " "Got %s." % max_len
+        )
     # Calculate the minimum support based on the number of transactions (absolute support)
     minsup = math.ceil(min_support * len(df))
 

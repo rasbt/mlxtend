@@ -90,9 +90,7 @@ def permutation_test(
             'method must be "approximate"' ' or "exact", got %s' % method
         )
 
-    if method == "approximate" and (
-        not isinstance(num_rounds, int) or num_rounds < 1
-    ):
+    if method == "approximate" and (not isinstance(num_rounds, int) or num_rounds < 1):
         raise ValueError(
             "num_rounds must be a positive integer if "
             f'method="approximate", got {num_rounds}'

@@ -3,6 +3,16 @@ from sklearn import __version__ as sklearn_version
 from sklearn.model_selection import cross_val_score
 
 
+def _set_input_features(selector, X):
+    """Record fitted width and string feature names for the sklearn selector API."""
+    selector.n_features_in_ = X.shape[1]
+    columns = getattr(X, "columns", None)
+    if columns is not None and all(isinstance(col, str) for col in columns):
+        selector.feature_names_in_ = np.asarray(columns, dtype=object)
+    elif hasattr(selector, "feature_names_in_"):
+        del selector.feature_names_in_
+
+
 def _merge_lists(nested_list, high_level_indices=None):
     """
     merge elements of lists (of a nested_list) into one single tuple with elements

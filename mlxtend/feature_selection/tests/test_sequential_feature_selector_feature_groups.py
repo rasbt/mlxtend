@@ -4,16 +4,39 @@
 #
 # License: BSD 3 clause
 import numpy as np
+import pytest
 from numpy.testing import assert_almost_equal
 from sklearn.datasets import load_iris
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.exceptions import NotFittedError
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import make_pipeline
 
 from mlxtend.data import boston_housing_data
 from mlxtend.feature_selection import SequentialFeatureSelector as SFS
 from mlxtend.utils import assert_raises
+
+
+def test_grouped_support_in_pipeline():
+    X, y = load_iris(return_X_y=True, as_frame=True)
+    selector = SFS(
+        KNeighborsClassifier(),
+        k_features=1,
+        feature_groups=[[0, 2], [1, 3]],
+        fixed_features=(0, 2),
+        cv=0,
+    )
+    with pytest.raises(NotFittedError):
+        selector.get_support()
+    pipe = make_pipeline(selector)
+    Xt = pipe.fit_transform(X, y)
+    np.testing.assert_array_equal(selector.get_support(), [True, False, True, False])
+    np.testing.assert_array_equal(selector.get_support(indices=True), [0, 2])
+    np.testing.assert_array_equal(Xt, X.iloc[:, selector.get_support()])
+    np.testing.assert_array_equal(pipe.get_feature_names_out(), X.columns[[0, 2]])
+    np.testing.assert_array_equal(pipe.inverse_transform(Xt), X * [1, 0, 1, 0])
 
 
 def dict_compare_utility(d_actual, d_desired, decimal=2):

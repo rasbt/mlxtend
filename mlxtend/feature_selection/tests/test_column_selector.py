@@ -8,14 +8,64 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 from packaging.version import Version
+from scipy.sparse import csr_matrix, issparse
 from sklearn import __version__ as sklearn_version
 from sklearn import datasets
+from sklearn.exceptions import NotFittedError
+from sklearn.feature_extraction import DictVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import make_pipeline
 
 from mlxtend.feature_selection import ColumnSelector
+
+
+@pytest.mark.parametrize("sparse", [False, True])
+def test_column_selector_support_and_inverse(sparse):
+    X = np.arange(12).reshape(3, 4)
+    selector = ColumnSelector(cols=(-1, 0, -1))
+    with pytest.raises(NotFittedError):
+        selector.get_support()
+    pipe = make_pipeline(selector)
+    Xt = pipe.fit_transform(csr_matrix(X) if sparse else X)
+    np.testing.assert_array_equal(selector.get_support(), [True, False, False, True])
+    np.testing.assert_array_equal(selector.get_support(indices=True), [0, 3])
+    np.testing.assert_array_equal(pipe.get_feature_names_out(), ["x3", "x0", "x3"])
+    restored = pipe.inverse_transform(Xt)
+    assert issparse(restored) == sparse
+    np.testing.assert_array_equal(
+        restored.toarray() if sparse else restored, X * [1, 0, 0, 1]
+    )
+
+
+def test_column_selector_support_with_names_and_refit():
+    X = pd.DataFrame(np.arange(9).reshape(3, 3), columns=["a", "b", "c"])
+    selector = ColumnSelector(cols=("c", "a"))
+    Xt = selector.fit_transform(X)
+    np.testing.assert_array_equal(Xt, X[["c", "a"]])
+    np.testing.assert_array_equal(selector.get_feature_names_out(), ["c", "a"])
+    np.testing.assert_array_equal(selector.get_support(), [True, False, True])
+    selector.set_params(cols=None)
+    np.testing.assert_array_equal(selector.fit_transform(X.iloc[:, :2]), X.iloc[:, :2])
+    np.testing.assert_array_equal(selector.get_support(), [True, True])
+    selector.set_params(cols=-1, drop_axis=True)
+    column = selector.fit_transform(X.to_numpy())
+    np.testing.assert_array_equal(selector.get_feature_names_out(), ["x2"])
+    np.testing.assert_array_equal(selector.inverse_transform(column), X * [0, 0, 1])
+
+
+def test_support_restricts_dict_vectorizer_vocabulary():
+    samples = [{"a": 1, "b": 2}, {"b": 3, "c": 4}]
+    vectorizer = DictVectorizer()
+    X = vectorizer.fit_transform(samples)
+    selector = ColumnSelector(cols=[0, 2]).fit(X)
+    vectorizer.restrict(selector.get_support())
+    np.testing.assert_array_equal(vectorizer.get_feature_names_out(), ["a", "c"])
+    np.testing.assert_array_equal(
+        vectorizer.transform(samples).toarray(), selector.transform(X).toarray()
+    )
 
 
 def test_ColumnSelector():

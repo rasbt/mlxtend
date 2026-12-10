@@ -22,6 +22,21 @@ def test_pass():
     plot_decision_regions(X=X[:, :2], y=y, clf=sr)
 
 
+def test_infer_feature_index_from_filler_values():
+    sr.fit(X, y)
+    fig, ax = plt.subplots(figsize=(2, 2))
+    try:
+        plot_decision_regions(X, y, sr, filler_feature_values={1: 3.0, 0: 5.0}, ax=ax)
+        np.testing.assert_allclose(
+            ax.get_xlim(), [X[:, 2].min() - 1, X[:, 2].max() + 1]
+        )
+        np.testing.assert_allclose(
+            ax.get_ylim(), [X[:, 3].min() - 1, X[:, 3].max() + 1]
+        )
+    finally:
+        plt.close(fig)
+
+
 def test_ylist():
     sr.fit(X[:, :2], y)
     assert_raises(

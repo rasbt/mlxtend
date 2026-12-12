@@ -35,6 +35,7 @@ df_freq_items = apriori(df, min_support=0.6)
 
 df_freq_items_with_colnames = apriori(df, min_support=0.6, use_colnames=True)
 
+
 columns_ordered = [
     "antecedents",
     "consequents",
@@ -540,3 +541,37 @@ def test_with_empty_dataframe():
     df_freq = df_freq_items_with_colnames.iloc[:0]
     with pytest.raises(ValueError):
         association_rules(df_freq, len(df))
+
+
+@pytest.mark.parametrize("max_ant,max_con", [(1, None), (None, 2), (2, 1), (1, 1)])
+def test_rule_size_limits(max_ant, max_con):
+    itemsets = df_freq_items_with_colnames
+    all_rules = association_rules(itemsets, metric="support", min_threshold=0)
+    expected = all_rules
+    if max_ant is not None:
+        expected = expected[expected["antecedents"].map(len) <= max_ant]
+    if max_con is not None:
+        expected = expected[expected["consequents"].map(len) <= max_con]
+    actual = association_rules(
+        itemsets,
+        metric="support",
+        min_threshold=0,
+        max_antecedent_len=max_ant,
+        max_consequent_len=max_con,
+    )
+    pd.testing.assert_frame_equal(actual, expected.reset_index(drop=True))
+
+
+@pytest.mark.parametrize("param", ["max_antecedent_len", "max_consequent_len"])
+@pytest.mark.parametrize("value", [0, -1, 1.5, True])
+def test_invalid_rule_size_limits(param, value):
+    with pytest.raises(ValueError, match=param):
+        association_rules(df_freq_items, **{param: value})
+
+
+def test_rule_size_limits_skip_unneeded_subsets():
+    # No split of the long itemset satisfies both limits, so its subsets
+    # do not need to be present to compute confidence.
+    itemsets = pd.DataFrame({"support": [0.5], "itemsets": [frozenset(range(32))]})
+    result = association_rules(itemsets, max_antecedent_len=1, max_consequent_len=1)
+    assert result.empty

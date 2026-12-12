@@ -9,6 +9,7 @@
 # License: BSD 3 clause
 
 from itertools import combinations
+from numbers import Integral
 from typing import Optional
 
 import numpy as np
@@ -41,6 +42,8 @@ def association_rules(
     min_threshold=0.8,
     support_only=False,
     return_metrics: list = _metrics,
+    max_antecedent_len: Optional[int] = None,
+    max_consequent_len: Optional[int] = None,
 ) -> pd.DataFrame:
     """Generates a DataFrame of association rules including the
     metrics 'score', 'confidence', and 'lift'
@@ -94,6 +97,10 @@ def association_rules(
       b) you simply want to speed up the computation because
       you don't need the other metrics.
 
+    max_antecedent_len, max_consequent_len : positive int or None (default: None)
+      Maximum number of items on the respective side of a rule. Each limit
+      restricts the combinations generated. By default all sizes are considered.
+
     Returns
     ----------
     pandas DataFrame with columns "antecedents" and "consequents"
@@ -115,6 +122,15 @@ def association_rules(
     https://rasbt.github.io/mlxtend/user_guide/frequent_patterns/association_rules/
 
     """
+    for name, limit in (
+        ("max_antecedent_len", max_antecedent_len),
+        ("max_consequent_len", max_consequent_len),
+    ):
+        if limit is not None and (
+            not isinstance(limit, Integral) or isinstance(limit, bool) or limit < 1
+        ):
+            raise ValueError(f"{name} must be a positive integer or None.")
+
     # if null values exist, df_orig must be provided
     if null_values and df_orig is None:
         raise TypeError("If null values exist, df_orig must be provided.")
@@ -269,9 +285,12 @@ def association_rules(
     # iterate over all frequent itemsets
     for k in frequent_items_dict.keys():
         sAC = frequent_items_dict[k]
-        # to find all possible combinations
-        for idx in range(len(k) - 1, 0, -1):
-            # of antecedent and consequent
+        min_size, max_size = 1, len(k) - 1
+        if max_antecedent_len is not None:
+            max_size = min(max_size, max_antecedent_len)
+        if max_consequent_len is not None:
+            min_size = max(min_size, len(k) - int(max_consequent_len))
+        for idx in range(max_size, min_size - 1, -1):
             for c in combinations(k, r=idx):
                 antecedent = frozenset(c)
                 consequent = k.difference(antecedent)

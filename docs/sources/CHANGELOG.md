@@ -17,7 +17,7 @@ The CHANGELOG for the current development version is available at
 
 ##### Changes
 
-- Fixed `scoring` with NumPy arrays and pandas indexes passed as `unique_labels` ([#1263](https://github.com/rasbt/mlxtend/issues/1263)).
+- Fixed `scoring` with NumPy arrays and pandas indexes passed as `unique_labels` ([#1263](https://github.com/rasbt/mlxtend/issues/1263) via [HKUCaoJinrui](https://github.com/HKUCaoJinrui)).
 
 - Fixed `tokenizer_words_and_emoticons` joining the first emoticon to the final word when the input ends in a word ([#1206](https://github.com/rasbt/mlxtend/issues/1206) via [Afloat16](https://github.com/Afloat16)).
 

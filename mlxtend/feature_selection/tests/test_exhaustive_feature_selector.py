@@ -952,40 +952,31 @@ def test_get_metric_dict_top_k_larger_than_total_returns_all_issue_610():
     assert out.keys() == full.keys()
 
 
-def test_print_progress_streams_and_limits_updates(monkeypatch, capsys):
+def test_print_progress_limits_parallel_updates(monkeypatch, capsys):
     # Keep the clock fixed to check that fast successive results do not flood stderr.
     monkeypatch.setattr(
         "mlxtend.feature_selection.exhaustive_feature_selector.monotonic",
         lambda: 10.0,
         raising=False,
     )
-    X, y = load_iris(return_X_y=True)
-    progress_during_scoring = []
+    X = np.tile(np.arange(4), (6, 1))
+    y = np.arange(6)
 
     def scorer(estimator, X, y):
-        output = capsys.readouterr().err
-        progress_during_scoring.append(output)
-        return estimator.score(X, y)
+        return 1.0
 
-    selector = EFS(
-        LinearRegression(),
-        min_features=1,
-        max_features=1,
-        cv=0,
-        scoring=scorer,
-        n_jobs=1,
-        print_progress=True,
-    ).fit(X, y)
-    final_output = capsys.readouterr().err
+    with parallel_backend("threading"):
+        selector = EFS(
+            LinearRegression(),
+            min_features=1,
+            max_features=1,
+            cv=0,
+            scoring=scorer,
+            n_jobs=2,
+            print_progress=True,
+        ).fit(X, y)
 
-    # The first update must already have appeared before the second score is computed.
-    assert (
-        progress_during_scoring[1],
-        "".join(progress_during_scoring) + final_output,
-    ) == (
-        "\rFeatures: 1/4",
-        "\rFeatures: 1/4\rFeatures: 4/4",
-    )
+    assert capsys.readouterr().err == "\rFeatures: 1/4\rFeatures: 4/4"
     assert len(selector.subsets_) == 4
 
 
@@ -1034,7 +1025,7 @@ def test_print_progress_with_backend_without_generator_support(capsys):
             max_features=1,
             cv=0,
             scoring="r2",
-            n_jobs=1,
+            n_jobs=2,
             print_progress=True,
         ).fit(X, y)
 

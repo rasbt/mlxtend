@@ -18,7 +18,7 @@ from time import monotonic
 import numpy as np
 import scipy as sp
 import scipy.stats
-from joblib import Parallel, delayed
+from joblib import Parallel, delayed, effective_n_jobs
 from joblib.parallel import get_active_backend
 from sklearn.base import BaseEstimator, MetaEstimatorMixin, clone
 from sklearn.metrics import get_scorer
@@ -46,9 +46,8 @@ class ExhaustiveFeatureSelector(BaseEstimator, MetaEstimatorMixin):
         [4]]`, then the `max_features` value cannot exceed 4.
 
     print_progress : bool (default: True)
-        Prints progress as the number of evaluated subsets to stderr.
-        Updates are rate-limited, and streamed as subsets finish when
-        the joblib backend supports generators.
+        Prints progress as the number of epochs
+        to stderr.
 
     scoring : str, (default='accuracy')
         Scoring metric in {accuracy, f1, precision, recall, roc_auc}
@@ -450,12 +449,13 @@ class ExhaustiveFeatureSelector(BaseEstimator, MetaEstimatorMixin):
         )
 
         n_jobs = min(self.n_jobs, all_comb)
+        parallel_progress = self.print_progress and effective_n_jobs(n_jobs) > 1
         # Some joblib backends (such as multiprocessing) cannot stream results.
         # Retain their existing behavior instead of rejecting the backend.
         backend, _ = get_active_backend()
         return_as = (
             "generator"
-            if self.print_progress and backend.supports_return_generator
+            if parallel_progress and backend.supports_return_generator
             else "list"
         )
         parallel = Parallel(
@@ -473,22 +473,21 @@ class ExhaustiveFeatureSelector(BaseEstimator, MetaEstimatorMixin):
             if return_as == "generator"
             else self
         )
-        work = None
+        work = parallel(
+            delayed(_calc_score)(
+                scoring_selector,
+                X_,
+                y,
+                list(set(c).union(self.fixed_features_group_set)),
+                groups=groups,
+                feature_groups=self.feature_groups,
+                **fit_params,
+            )
+            for c in candidates
+        )
         last_report = None
 
         try:
-            work = parallel(
-                delayed(_calc_score)(
-                    scoring_selector,
-                    X_,
-                    y,
-                    list(set(c).union(self.fixed_features_group_set)),
-                    groups=groups,
-                    feature_groups=self.feature_groups,
-                    **fit_params,
-                )
-                for c in candidates
-            )
             for iteration, (indices, cv_scores) in enumerate(work):
                 self.subsets_[iteration] = {
                     "feature_idx": _merge_lists(self.feature_groups, indices),
@@ -497,9 +496,10 @@ class ExhaustiveFeatureSelector(BaseEstimator, MetaEstimatorMixin):
                 }
 
                 if self.print_progress:
-                    now = monotonic()
+                    now = monotonic() if parallel_progress else 0.0
                     if (
-                        last_report is None
+                        not parallel_progress
+                        or last_report is None
                         or now - last_report >= 0.1
                         or iteration + 1 == all_comb
                     ):
@@ -517,7 +517,7 @@ class ExhaustiveFeatureSelector(BaseEstimator, MetaEstimatorMixin):
             self.interrupted_ = True
             sys.stderr.write("\nSTOPPING EARLY DUE TO KEYBOARD INTERRUPT...")
         finally:
-            if return_as == "generator" and work is not None:
+            if return_as == "generator":
                 work.close()
 
         if self.interrupted_:

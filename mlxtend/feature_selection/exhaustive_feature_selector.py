@@ -13,11 +13,13 @@ import types
 from copy import deepcopy
 from functools import reduce
 from itertools import chain, combinations
+from time import monotonic
 
 import numpy as np
 import scipy as sp
 import scipy.stats
-from joblib import Parallel, delayed
+from joblib import Parallel, delayed, effective_n_jobs
+from joblib.parallel import get_active_backend
 from sklearn.base import BaseEstimator, MetaEstimatorMixin, clone
 from sklearn.metrics import get_scorer
 from sklearn.utils._tags import get_tags
@@ -447,24 +449,46 @@ class ExhaustiveFeatureSelector(BaseEstimator, MetaEstimatorMixin):
         )
 
         n_jobs = min(self.n_jobs, all_comb)
-        parallel = Parallel(n_jobs=n_jobs, pre_dispatch=self.pre_dispatch)
-        work = enumerate(
-            parallel(
-                delayed(_calc_score)(
-                    self,
-                    X_,
-                    y,
-                    list(set(c).union(self.fixed_features_group_set)),
-                    groups=groups,
-                    feature_groups=self.feature_groups,
-                    **fit_params,
-                )
-                for c in candidates
-            )
+        parallel_progress = self.print_progress and effective_n_jobs(n_jobs) > 1
+        # Some joblib backends (such as multiprocessing) cannot stream results.
+        # Retain their existing behavior instead of rejecting the backend.
+        backend, _ = get_active_backend()
+        return_as = (
+            "generator"
+            if parallel_progress and backend.supports_return_generator
+            else "list"
         )
+        parallel = Parallel(
+            n_jobs=n_jobs, pre_dispatch=self.pre_dispatch, return_as=return_as
+        )
+        # A streaming run consumes results while joblib still dispatches work.
+        # Keep the growing subsets_ dict out of the arguments sent to workers.
+        scoring_selector = (
+            types.SimpleNamespace(
+                est_=self.est_,
+                cv=self.cv,
+                scorer=self.scorer,
+                pre_dispatch=self.pre_dispatch,
+            )
+            if return_as == "generator"
+            else self
+        )
+        work = parallel(
+            delayed(_calc_score)(
+                scoring_selector,
+                X_,
+                y,
+                list(set(c).union(self.fixed_features_group_set)),
+                groups=groups,
+                feature_groups=self.feature_groups,
+                **fit_params,
+            )
+            for c in candidates
+        )
+        last_report = None
 
         try:
-            for iteration, (indices, cv_scores) in work:
+            for iteration, (indices, cv_scores) in enumerate(work):
                 self.subsets_[iteration] = {
                     "feature_idx": _merge_lists(self.feature_groups, indices),
                     "cv_scores": cv_scores,
@@ -472,8 +496,18 @@ class ExhaustiveFeatureSelector(BaseEstimator, MetaEstimatorMixin):
                 }
 
                 if self.print_progress:
-                    sys.stderr.write("\rFeatures: %d/%d" % (iteration + 1, all_comb))
-                    sys.stderr.flush()
+                    now = monotonic() if parallel_progress else 0.0
+                    if (
+                        not parallel_progress
+                        or last_report is None
+                        or now - last_report >= 0.1
+                        or iteration + 1 == all_comb
+                    ):
+                        sys.stderr.write(
+                            "\rFeatures: %d/%d" % (iteration + 1, all_comb)
+                        )
+                        sys.stderr.flush()
+                        last_report = now
 
                 if self._TESTING_INTERRUPT_MODE:  # this is just for testing
                     self.finalize_fit()
@@ -482,6 +516,9 @@ class ExhaustiveFeatureSelector(BaseEstimator, MetaEstimatorMixin):
         except KeyboardInterrupt:
             self.interrupted_ = True
             sys.stderr.write("\nSTOPPING EARLY DUE TO KEYBOARD INTERRUPT...")
+        finally:
+            if return_as == "generator":
+                work.close()
 
         if self.interrupted_:
             self.fitted = False

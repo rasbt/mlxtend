@@ -4,11 +4,15 @@
 #
 # License: BSD 3 clause
 
+from io import StringIO
 from itertools import combinations
+from threading import Event
+from time import sleep
 
 import numpy as np
 import pandas as pd
 import pytest
+from joblib import parallel_backend
 from numpy.testing import assert_almost_equal
 from packaging.version import Version
 from sklearn import __version__ as sklearn_version
@@ -946,3 +950,116 @@ def test_get_metric_dict_top_k_larger_than_total_returns_all_issue_610():
     full = efs.get_metric_dict()
     out = efs.get_metric_dict(top_k=10**6)
     assert out.keys() == full.keys()
+
+
+def test_print_progress_limits_parallel_updates(monkeypatch, capsys):
+    # Keep the clock fixed to check that fast successive results do not flood stderr.
+    monkeypatch.setattr(
+        "mlxtend.feature_selection.exhaustive_feature_selector.monotonic",
+        lambda: 10.0,
+        raising=False,
+    )
+    X = np.tile(np.arange(4), (6, 1))
+    y = np.arange(6)
+
+    def scorer(estimator, X, y):
+        return 1.0
+
+    with parallel_backend("threading"):
+        selector = EFS(
+            LinearRegression(),
+            min_features=1,
+            max_features=1,
+            cv=0,
+            scoring=scorer,
+            n_jobs=2,
+            print_progress=True,
+        ).fit(X, y)
+
+    assert capsys.readouterr().err == "\rFeatures: 1/4\rFeatures: 4/4"
+    assert len(selector.subsets_) == 4
+
+
+def test_print_progress_while_parallel_score_is_pending(monkeypatch):
+    progress_seen = Event()
+
+    class ProgressStream(StringIO):
+        def write(self, text):
+            if "Features: 1/4" in text:
+                progress_seen.set()
+            return super().write(text)
+
+    stream = ProgressStream()
+    monkeypatch.setattr("sys.stderr", stream)
+    X = np.tile(np.arange(4), (6, 1))
+    y = np.arange(6)
+    observed_progress = []
+
+    def scorer(estimator, X, y):
+        if X[0, 0] == 1:
+            observed_progress.append(progress_seen.wait(timeout=5))
+        return 1.0
+
+    with parallel_backend("threading"):
+        selector = EFS(
+            LinearRegression(),
+            min_features=1,
+            max_features=1,
+            cv=0,
+            scoring=scorer,
+            n_jobs=2,
+            print_progress=True,
+        ).fit(X, y)
+
+    assert observed_progress == [True]
+    assert "Features: 4/4" in stream.getvalue()
+    assert len(selector.subsets_) == 4
+
+
+def test_print_progress_with_backend_without_generator_support(capsys):
+    X, y = load_iris(return_X_y=True)
+    with parallel_backend("multiprocessing"):
+        selector = EFS(
+            LinearRegression(),
+            min_features=1,
+            max_features=1,
+            cv=0,
+            scoring="r2",
+            n_jobs=2,
+            print_progress=True,
+        ).fit(X, y)
+
+    assert "Features: 4/4" in capsys.readouterr().err
+    assert len(selector.subsets_) == 4
+
+
+def test_print_progress_does_not_serialize_completed_subsets():
+    serialized_sizes = []
+
+    class TrackedSelector(EFS):
+        def __getstate__(self):
+            serialized_sizes.append(len(self.subsets_))
+            return super().__getstate__()
+
+    def scorer(estimator, X, y):
+        sleep(0.05)
+        return 1.0
+
+    X = np.tile(np.arange(20), (6, 1))
+    y = np.arange(6)
+    with parallel_backend("loky"):
+        selector = TrackedSelector(
+            LinearRegression(),
+            min_features=1,
+            max_features=1,
+            cv=0,
+            scoring=scorer,
+            n_jobs=2,
+            pre_dispatch=2,
+            print_progress=True,
+        ).fit(X, y)
+
+    assert not any(serialized_sizes)
+    assert [subset["feature_idx"] for subset in selector.subsets_.values()] == [
+        (i,) for i in range(20)
+    ]

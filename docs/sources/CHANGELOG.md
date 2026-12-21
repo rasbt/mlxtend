@@ -17,7 +17,7 @@ The CHANGELOG for the current development version is available at
 
 ##### Changes
 
-- `ExhaustiveFeatureSelector` now reports progress while feature subsets are being evaluated on joblib backends that support streaming, and limits update frequency to avoid flooding notebook output ([#949](https://github.com/rasbt/mlxtend/issues/949)).
+- `ExhaustiveFeatureSelector` now reports progress while feature subsets are being evaluated in parallel on joblib backends that support streaming, and limits parallel update frequency to avoid flooding notebook output ([#949](https://github.com/rasbt/mlxtend/issues/949)).
 
 - Fixed `tokenizer_words_and_emoticons` joining the first emoticon to the final word when the input ends in a word ([#1206](https://github.com/rasbt/mlxtend/issues/1206) via [Afloat16](https://github.com/Afloat16)).
 

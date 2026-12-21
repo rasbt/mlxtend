@@ -279,3 +279,30 @@ def test_feature_groups():
     )
 
     assert len(imp_vals) == 4
+
+
+def test_X_restored_when_predict_method_raises():
+    # https://github.com/rasbt/mlxtend/issues/1358
+    X = np.array([[0, 1], [2, 3], [4, 5], [6, 7]])
+    y = np.array([0, 0, 1, 1])
+    X_orig = X.copy()
+
+    def predict(X):
+        if np.any(X[:, 0] > X[:, 1]):
+            raise ValueError("lower bound exceeds upper bound")
+        return (X[:, 0] >= 4).astype(int)
+
+    for feature_groups in (None, [0, [1]]):
+        assert_raises(
+            ValueError,
+            "lower bound exceeds upper bound",
+            feature_importance_permutation,
+            X,
+            y,
+            predict,
+            "accuracy",
+            1,
+            feature_groups,
+            0,
+        )
+        np.testing.assert_array_equal(X, X_orig)

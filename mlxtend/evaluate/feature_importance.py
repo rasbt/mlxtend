@@ -106,8 +106,10 @@ def feature_importance_permutation(
             for col_idx in range(X.shape[1]):
                 save_col = X[:, col_idx].copy()
                 rng.shuffle(X[:, col_idx])
-                new_score = score_func(y, predict_method(X))
-                X[:, col_idx] = save_col
+                try:
+                    new_score = score_func(y, predict_method(X))
+                finally:
+                    X[:, col_idx] = save_col
                 importance = baseline - new_score
                 mean_importance_vals[col_idx] += importance
                 all_importance_vals[col_idx, round_idx] = importance
@@ -127,8 +129,10 @@ def feature_importance_permutation(
                 else:
                     rng.shuffle(X[:, feat])
 
-                new_score = score_func(y, predict_method(X))
-                X[:, feat] = save_col
+                try:
+                    new_score = score_func(y, predict_method(X))
+                finally:
+                    X[:, feat] = save_col
                 importance = baseline - new_score
                 mean_importance_vals[col_idx] += importance
                 all_importance_vals[col_idx, round_idx] = importance

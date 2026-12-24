@@ -31,6 +31,8 @@ The CHANGELOG for the current development version is available at
 
 - Corrected documented default values that disagreed with the function signatures in `lift_score`, `paired_ttest_kfold_cv`, `find_filegroups`, `fpmax`, `plot_confusion_matrix`, `heatmap` and `checkerboard_plot` ([#1193](https://github.com/rasbt/mlxtend/pull/1193) via [VenishPaneliya](https://github.com/VenishPaneliya))
 
+- Fixed broken docstring examples in `EnsembleVoteClassifier`, `Counter`, `_merge_lists` and `bootstrap_point632_score`, and corrected the documented `stderr` default of `Counter` (via [Sultanast01](https://github.com/Sultanast01))
+
 
 ### Version 0.25.0  (6 Jun 2026)
 

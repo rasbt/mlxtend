@@ -81,15 +81,19 @@ class EnsembleVoteClassifier(BaseEstimator, ClassifierMixin, TransformerMixin):
     >>> from sklearn.linear_model import LogisticRegression
     >>> from sklearn.naive_bayes import GaussianNB
     >>> from sklearn.ensemble import RandomForestClassifier
-    >>> from mlxtend.sklearn import EnsembleVoteClassifier
-    >>> clf1 = LogisticRegression(random_seed=1)
-    >>> clf2 = RandomForestClassifier(random_seed=1)
+    >>> from mlxtend.classifier import EnsembleVoteClassifier
+    >>> clf1 = LogisticRegression(random_state=1)
+    >>> clf2 = RandomForestClassifier(random_state=1)
     >>> clf3 = GaussianNB()
     >>> X = np.array([[-1, -1], [-2, -1], [-3, -2], [1, 1], [2, 1], [3, 2]])
     >>> y = np.array([1, 1, 1, 2, 2, 2])
     >>> eclf1 = EnsembleVoteClassifier(clfs=[clf1, clf2, clf3],
     ... voting='hard', verbose=1)
     >>> eclf1 = eclf1.fit(X, y)
+    Fitting 3 classifiers...
+    Fitting clf1: logisticregression (1/3)
+    Fitting clf2: randomforestclassifier (2/3)
+    Fitting clf3: gaussiannb (3/3)
     >>> print(eclf1.predict(X))
     [1 1 1 2 2 2]
     >>> eclf2 = EnsembleVoteClassifier(clfs=[clf1, clf2, clf3], voting='soft')

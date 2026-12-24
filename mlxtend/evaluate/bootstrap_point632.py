@@ -134,20 +134,21 @@ def bootstrap_point632_score(
 
     Examples
     --------
+    >>> import numpy as np
     >>> from sklearn import datasets, linear_model
     >>> from mlxtend.evaluate import bootstrap_point632_score
     >>> iris = datasets.load_iris()
     >>> X = iris.data
     >>> y = iris.target
     >>> lr = linear_model.LogisticRegression()
-    >>> scores = bootstrap_point632_score(lr, X, y)
+    >>> scores = bootstrap_point632_score(lr, X, y, random_seed=1)
     >>> acc = np.mean(scores)
-    >>> print('Accuracy:', acc)
-    0.953023146884
+    >>> print('Accuracy: %.2f' % acc)
+    Accuracy: 0.97
     >>> lower = np.percentile(scores, 2.5)
     >>> upper = np.percentile(scores, 97.5)
     >>> print('95%% Confidence interval: [%.2f, %.2f]' % (lower, upper))
-    95% Confidence interval: [0.90, 0.98]
+    95% Confidence interval: [0.92, 1.00]
 
     For more usage examples, please see
     https://rasbt.github.io/mlxtend/user_guide/evaluate/bootstrap_point632_score/

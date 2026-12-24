@@ -38,17 +38,17 @@ class Counter(object):
 
     Examples
     --------
-    >>> cnt = Counter()
+    >>> import time
+    >>> cnt = Counter(stderr=True)
     >>> for i in range(20):
     ...     # do some computation
     ...     time.sleep(0.1)
     ...     cnt.update()
-    20 iter | 2 sec
-    >>> print('The counter was initialized.'
-              ' %d seconds ago.' % (time.time() - cnt.start_time))
-    The counter was initialized 2 seconds ago
+    >>> print('The counter was initialized'
+    ...       ' %d seconds ago.' % (time.time() - cnt.start_time))
+    The counter was initialized 2 seconds ago.
     >>> print('The counter was last updated'
-              ' %d seconds ago.' % (time.time() - cnt.end_time))
+    ...       ' %d seconds ago.' % (time.time() - cnt.end_time))
     The counter was last updated 0 seconds ago.
 
     For more usage examples, please see

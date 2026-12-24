@@ -15,7 +15,7 @@ class Counter(object):
 
     Parameters
     ----------
-    stderr : bool (default: True)
+    stderr : bool (default: False)
         Prints output to sys.stderr if True; uses sys.stdout otherwise.
     start_newline : bool (default: True)
         Prepends a new line to the counter, which prevents overwriting counters

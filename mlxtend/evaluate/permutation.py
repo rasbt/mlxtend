@@ -6,8 +6,9 @@
 #
 # License: BSD 3 clause
 
+import warnings
 from itertools import combinations, product
-from math import factorial
+from math import comb, factorial
 
 import numpy as np
 
@@ -69,6 +70,9 @@ def permutation_test(
 
     num_rounds : int (default: 1000)
         The number of permutation samples if `method='approximate'`.
+        A warning is raised if this is more than half of the number of
+        distinct permutations, because `method='exact'` is then a better
+        choice.
 
     seed : int or None (default: None)
         The random seed for generating permutation samples if
@@ -169,6 +173,21 @@ def permutation_test(
             num_rounds = factorial(m + n) / (factorial(m) * factorial(n))
 
     else:
+        if paired:
+            num_distinct = 2**m
+        else:
+            # Capping k keeps this fast for large samples. The capped value
+            # is at least 2**64, which no feasible num_rounds gets close to.
+            num_distinct = comb(m + n, min(m, n, 64))
+
+        if num_rounds > num_distinct // 2:
+            warnings.warn(
+                f"num_rounds={num_rounds} is more than half of the "
+                f"{num_distinct} distinct permutations of x and y. "
+                'Consider using method="exact" instead.',
+                stacklevel=2,
+            )
+
         if paired:
             for i in range(num_rounds):
                 flip = rng.randn(m) > 0.0

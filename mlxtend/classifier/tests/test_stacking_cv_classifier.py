@@ -16,7 +16,7 @@ from sklearn import __version__ as sklearn_version
 from sklearn import datasets, exceptions
 from sklearn.base import clone
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression, PassiveAggressiveClassifier
+from sklearn.linear_model import LogisticRegression, SGDClassifier
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import (
     GridSearchCV,
@@ -615,8 +615,14 @@ def test_works_with_df_if_fold_indexes_missing():
 def test_decision_function():
     np.random.seed(123)
 
-    # PassiveAggressiveClassifier has no predict_proba
-    meta = PassiveAggressiveClassifier(random_state=42)
+    # A passive-aggressive classifier has no predict_proba
+    meta = SGDClassifier(
+        loss="hinge",
+        penalty=None,
+        learning_rate="pa1",
+        eta0=1.0,
+        random_state=42,
+    )
     clf1 = RandomForestClassifier(n_estimators=10)
     clf2 = GaussianNB()
     sclf = StackingCVClassifier(

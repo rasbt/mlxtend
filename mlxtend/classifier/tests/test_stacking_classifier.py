@@ -16,7 +16,7 @@ from sklearn import __version__ as sklearn_version
 from sklearn import exceptions
 from sklearn.base import clone
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression, PassiveAggressiveClassifier
+from sklearn.linear_model import LogisticRegression, SGDClassifier
 from sklearn.model_selection import GridSearchCV, cross_val_score, train_test_split
 from sklearn.naive_bayes import GaussianNB
 from sklearn.neighbors import KNeighborsClassifier
@@ -532,8 +532,16 @@ def test_clone():
 def test_decision_function():
     np.random.seed(123)
 
-    # PassiveAggressiveClassifier has no predict_proba
-    meta = PassiveAggressiveClassifier(max_iter=1000, tol=0.001, random_state=42)
+    # A passive-aggressive classifier has no predict_proba
+    meta = SGDClassifier(
+        loss="hinge",
+        penalty=None,
+        learning_rate="pa1",
+        eta0=1.0,
+        max_iter=1000,
+        tol=0.001,
+        random_state=42,
+    )
     clf1 = RandomForestClassifier(n_estimators=10)
     clf2 = GaussianNB()
     sclf = StackingClassifier(

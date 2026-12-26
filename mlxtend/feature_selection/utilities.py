@@ -1,5 +1,4 @@
 import numpy as np
-from sklearn import __version__ as sklearn_version
 from sklearn.model_selection import cross_val_score
 
 
@@ -94,8 +93,6 @@ def _calc_score(
 
     IDX = _merge_lists(feature_groups, indices)
 
-    param_name = "fit_params" if sklearn_version < "1.4" else "params"
-
     if selector.cv:
         scores = cross_val_score(
             selector.est_,
@@ -106,7 +103,7 @@ def _calc_score(
             scoring=selector.scorer,
             n_jobs=1,
             pre_dispatch=selector.pre_dispatch,
-            **{param_name: fit_params},
+            params=fit_params,
         )
     else:
         selector.est_.fit(X[:, IDX], y, **fit_params)

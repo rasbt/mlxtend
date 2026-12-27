@@ -17,15 +17,23 @@ import scipy as sp
 import scipy.stats
 from joblib import Parallel, delayed
 from sklearn.base import MetaEstimatorMixin, clone
+from sklearn.exceptions import NotFittedError
+from sklearn.feature_selection import SelectorMixin
 from sklearn.metrics import get_scorer
 from sklearn.utils._tags import get_tags
 
 from ..externals.name_estimators import _name_estimators
 from ..utils.base_compostion import _BaseXComposition
-from .utilities import _calc_score, _get_featurenames, _merge_lists, _preprocess
+from .utilities import (
+    _calc_score,
+    _get_featurenames,
+    _merge_lists,
+    _preprocess,
+    _set_input_features,
+)
 
 
-class SequentialFeatureSelector(_BaseXComposition, MetaEstimatorMixin):
+class SequentialFeatureSelector(SelectorMixin, _BaseXComposition, MetaEstimatorMixin):
     """Sequential Feature Selection for Classification and Regression.
 
     Parameters
@@ -347,7 +355,8 @@ class SequentialFeatureSelector(_BaseXComposition, MetaEstimatorMixin):
         self.k_score_ = None
 
         X_, self.feature_names = _preprocess(X)
-        self.n_features = X_.shape[1]
+        _set_input_features(self, X)
+        self.n_features = self.n_features_in_
 
         self.feature_names_to_idx_mapper = None
         if self.feature_names is not None:
@@ -824,6 +833,15 @@ class SequentialFeatureSelector(_BaseXComposition, MetaEstimatorMixin):
 
         return out
 
+    def __sklearn_is_fitted__(self):
+        return self.fitted
+
+    def _get_support_mask(self):
+        self._check_fitted()
+        mask = np.zeros(self.n_features, dtype=bool)
+        mask[list(self.k_feature_idx_)] = True
+        return mask
+
     def transform(self, X):
         """Reduce X to its most important features.
 
@@ -915,6 +933,6 @@ class SequentialFeatureSelector(_BaseXComposition, MetaEstimatorMixin):
 
     def _check_fitted(self):
         if not self.fitted:
-            raise AttributeError(
+            raise NotFittedError(
                 "SequentialFeatureSelector has not been" " fitted, yet."
             )

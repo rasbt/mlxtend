@@ -29,7 +29,10 @@ class ColumnSelector(SelectorMixin, BaseEstimator):
         A list specifying the feature indices to be selected. For example,
         [1, 4, 5] to select the 2nd, 5th, and 6th feature columns, and
         ['A','C','D'] to select the name of feature columns A, C and D.
-        If None, returns all columns in the array.
+        If None, returns all columns in the array. After fitting on a
+        DataFrame with string column names, positional selection (including
+        None) requires subsequent DataFrames to have the same column names
+        in the same order. Selection by name accepts reordered columns.
 
     drop_axis : bool (default=False)
         Drops last axis if True and the only one column is selected. This
@@ -85,18 +88,17 @@ class ColumnSelector(SelectorMixin, BaseEstimator):
 
         """
 
-        indices = self._column_indices(X)
+        indices = self._column_indices(
+            X, expected_names=getattr(self, "feature_names_in_", None)
+        )
         t = X.iloc[:, indices].values if hasattr(X, "iloc") else X[:, indices]
         if self.drop_axis and t.shape[1] == 1:
             return t.toarray().ravel() if issparse(t) else t.reshape(-1)
         return t
 
-    def _column_indices(self, X):
-        indices = np.arange(X.shape[1])
-        if self.cols is None:
-            return indices
+    def _column_indices(self, X, *, expected_names=None):
         cols = list(self.cols) if isinstance(self.cols, tuple) else self.cols
-        if hasattr(X, "iloc"):
+        if cols is not None and hasattr(X, "iloc"):
             if np.isscalar(cols):
                 cols = [cols]
             types = {type(i) for i in cols}
@@ -111,7 +113,18 @@ class ColumnSelector(SelectorMixin, BaseEstimator):
                 return positions
             if len(cols) and not isinstance(cols[0], (int, np.integer)):
                 raise ValueError("Elements in `cols` should be either `int` or `str`.")
-        return np.atleast_1d(indices[cols])
+
+        if (
+            expected_names is not None
+            and hasattr(X, "columns")
+            and not np.array_equal(X.columns, expected_names)
+        ):
+            raise ValueError(
+                "Positional selection requires the same feature names "
+                "in the same order as during fit."
+            )
+        indices = np.arange(X.shape[1])
+        return indices if cols is None else np.atleast_1d(indices[cols])
 
     def fit(self, X, y=None):
         """Record the selected columns of the input.

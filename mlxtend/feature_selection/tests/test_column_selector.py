@@ -56,6 +56,25 @@ def test_column_selector_support_with_names_and_refit():
     np.testing.assert_array_equal(selector.inverse_transform(column), X * [0, 0, 1])
 
 
+@pytest.mark.parametrize("cols", [[0], None])
+def test_fitted_positional_selector_checks_dataframe_order(cols):
+    X = pd.DataFrame({"a": [1, 2], "b": [10, 20]})
+    reordered = X[["b", "a"]]
+    selector = ColumnSelector(cols=cols).set_output(transform="pandas").fit(X)
+    with pytest.raises(ValueError, match="same order"):
+        selector.transform(reordered)
+
+    expected = reordered if cols is None else reordered[["b"]]
+    pd.testing.assert_frame_equal(selector.fit_transform(reordered), expected)
+    np.testing.assert_array_equal(ColumnSelector(cols).transform(reordered), expected)
+
+
+def test_fitted_named_selector_accepts_reordered_dataframe():
+    X = pd.DataFrame({"a": [1, 2], "b": [10, 20]})
+    selector = ColumnSelector(cols=["a"]).set_output(transform="pandas").fit(X)
+    pd.testing.assert_frame_equal(selector.transform(X[["b", "a"]]), X[["a"]])
+
+
 def test_support_restricts_dict_vectorizer_vocabulary():
     samples = [{"a": 1, "b": 2}, {"b": 3, "c": 4}]
     vectorizer = DictVectorizer()

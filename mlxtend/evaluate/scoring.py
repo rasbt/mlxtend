@@ -49,7 +49,7 @@ def scoring(
         'recall': equal to 'true_positive_rate'\n
         'sensitivity': equal to 'true_positive_rate' or 'recall'\n
         'specificity': equal to 'true_negative_rate'\n
-        'f1': 2 * (PRE * REC)/(PRE + REC)\n
+        'f1': 2 * TP / (2 * TP + FP + FN), or NaN if undefined\n
         'matthews_corr_coef':  (TP*TN - FP*FN)
            / (sqrt{(TP + FP)( TP + FN )( TN + FP )( TN + FN )})\n
         Where:
@@ -152,9 +152,8 @@ def scoring(
         elif metric == "precision":
             res = float(tp) / (tp + fp)
         elif metric == "f1":
-            pre = float(tp) / (tp + fp)
-            rec = float(tp) / (fn + tp)
-            res = 2.0 * (pre * rec) / (pre + rec)
+            denominator = 2 * tp + fp + fn
+            res = 2.0 * tp / denominator if denominator else np.nan
         elif metric == "matthews_corr_coef":
             res = float(tp * tn - fp * fn)
             res = res / np.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))

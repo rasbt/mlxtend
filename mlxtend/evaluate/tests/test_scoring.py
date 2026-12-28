@@ -103,6 +103,14 @@ def test_f1():
     assert round(res, 3) == 0.667, res
 
 
+def test_f1_without_true_positives():
+    with np.errstate(divide="raise", invalid="raise"):
+        assert scoring([1, 0], [0, 1], metric="f1") == 0.0
+        assert scoring([1, 0], [0, 0], metric="f1") == 0.0
+        assert scoring([0, 0], [0, 1], metric="f1") == 0.0
+        assert np.isnan(scoring([0, 0], [0, 0], metric="f1"))
+
+
 def test_matthews_corr_coef():
     y_targ = [1, 1, 1, 0, 0, 1, 0, 1]
     y_pred = [1, 0, 1, 0, 0, 0, 1, 1]

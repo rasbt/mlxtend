@@ -103,6 +103,20 @@ def test_f1():
     assert round(res, 3) == 0.667, res
 
 
+def test_f1_all_misclassified():
+    y_targ = [1, 0]
+    y_pred = [0, 1]
+    res = scoring(y_target=y_targ, y_predicted=y_pred, metric="f1")
+    assert res == 0.0, res
+
+
+def test_f1_no_positives():
+    y_targ = [0, 0]
+    y_pred = [0, 0]
+    res = scoring(y_target=y_targ, y_predicted=y_pred, metric="f1")
+    assert np.isnan(res), res
+
+
 def test_matthews_corr_coef():
     y_targ = [1, 1, 1, 0, 0, 1, 0, 1]
     y_pred = [1, 0, 1, 0, 0, 0, 1, 1]

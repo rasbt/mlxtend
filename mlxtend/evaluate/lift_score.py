@@ -26,10 +26,8 @@ def lift_score(y_target, y_predicted, binary=True, positive_label=1):
     y_predicted : array-like, shape=[n_samples]
         Predicted class labels.
     binary : bool (default: True)
-        Maps a multi-class problem onto a
-        binary, where
-        the positive class is 1 and
-        all other classes are 0.
+        If True, map ``positive_label`` to 1 and all other labels to 0.
+        If False, both inputs must already contain only 0 and 1.
     positive_label : int (default: 1)
         Class label of the positive class.
 
@@ -62,11 +60,7 @@ def lift_score(y_target, y_predicted, binary=True, positive_label=1):
     if binary:
         targ_tmp = np.where(targ_tmp != positive_label, 0, 1)
         pred_tmp = np.where(pred_tmp != positive_label, 0, 1)
-
-    binary_check_targ_tmp = np.extract(targ_tmp > 1, targ_tmp)
-    binary_check_pred_tmp = np.extract(pred_tmp > 1, pred_tmp)
-
-    if len(binary_check_targ_tmp) or len(binary_check_pred_tmp):
+    elif not (np.isin(targ_tmp, (0, 1)).all() and np.isin(pred_tmp, (0, 1)).all()):
         raise AttributeError(
             "`y_target` and `y_predicted`" " have different elements from 0 and 1."
         )

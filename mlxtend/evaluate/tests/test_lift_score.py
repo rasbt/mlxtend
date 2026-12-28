@@ -5,6 +5,7 @@
 # License: BSD 3 clause
 
 import numpy as np
+import pytest
 from numpy.testing import assert_array_equal, assert_raises
 
 from mlxtend.evaluate import lift_score
@@ -31,6 +32,16 @@ def test_multiclass_with_false_binary():
     y_targ = [1, 1, 1, 0, 0, 2, 0, 3]
     y_pred = [1, 0, 1, 0, 0, 2, 1, 3]
     assert_raises(AttributeError, lift_score, y_targ, y_pred, False, 1)
+
+
+@pytest.mark.parametrize("invalid", [-1, 0.5, np.nan])
+def test_binary_rejects_non_binary_labels(invalid):
+    valid = [1, 0, 1]
+    labels = [1, invalid, 1]
+    with pytest.raises(AttributeError, match="0 and 1"):
+        lift_score(labels, valid, binary=False)
+    with pytest.raises(AttributeError, match="0 and 1"):
+        lift_score(valid, labels, binary=False)
 
 
 def test_binary_with_numpy():

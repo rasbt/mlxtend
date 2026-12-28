@@ -130,6 +130,24 @@ def test_regression():
     assert sum(imp_vals[3:]) <= 0.01
 
 
+def test_r2_integer_residuals():
+    for dtype, values in [(np.uint8, [0, 50, 100, 200]), (np.int16, [-300, 0, 300])]:
+        X = np.array(values, dtype=dtype).reshape(-1, 1)
+        kwargs = dict(
+            X=X,
+            y=X[:, 0].copy(),
+            predict_method=lambda data: data[:, 0],
+            seed=42,
+            num_rounds=3,
+        )
+        mean, rounds = feature_importance_permutation(metric="r2", **kwargs)
+        expected_mean, expected_rounds = feature_importance_permutation(
+            metric=r2_score, **kwargs
+        )
+        np.testing.assert_allclose(rounds, expected_rounds)
+        np.testing.assert_allclose(mean, expected_mean)
+
+
 def test_regression_custom_r2():
     X, y = make_regression(
         n_samples=1000,

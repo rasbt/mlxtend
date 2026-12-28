@@ -81,7 +81,8 @@ def feature_importance_permutation(
     if metric == "r2":
 
         def score_func(y_true, y_pred):
-            sum_of_squares = np.sum(np.square(y_true - y_pred))
+            residuals = np.subtract(y_true, y_pred, dtype=np.float64)
+            sum_of_squares = np.sum(np.square(residuals))
             res_sum_of_squares = np.sum(np.square(y_true - y_true.mean()))
             r2_score = 1.0 - (sum_of_squares / res_sum_of_squares)
             return r2_score

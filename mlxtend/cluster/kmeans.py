@@ -128,11 +128,19 @@ class Kmeans(_BaseModel, _Cluster, _IterativeModel):
         return self
 
     def _get_cluster_idx(self, X, centroids):
-        for sample_idx, sample in enumerate(X):
-            # dist = [euclidean(sample, c) for c in self.centroids_]
-            dist = np.sqrt(np.sum(np.square(sample - self.centroids_), axis=1))
+        # Initial centroids come directly from X. Subtracting or squaring
+        # integer coordinates in their input dtype can wrap before the sum.
+        if np.issubdtype(centroids.dtype, np.integer):
+            centroids = centroids.astype(float)
 
-            yield np.argmin(dist)
+        # Limit the sample-by-centroid differences to about 1 MiB per batch.
+        itemsize = np.result_type(X, centroids).itemsize
+        batch_size = max(1, (1 << 20) // max(1, centroids.size * itemsize))
+        for start in range(0, len(X), batch_size):
+            diff = X[start : start + batch_size, None, :] - centroids
+            np.square(diff, out=diff)
+            dist = np.sqrt(np.sum(diff, axis=2))
+            yield from np.argmin(dist, axis=1)
 
     def _predict(self, X):
         """Predict cluster labels of X.

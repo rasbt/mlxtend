@@ -425,3 +425,22 @@ def test_gridsearch_replace_mix():
     assert got1 == 0.73, got1
     assert got2 == 2, got2
     assert got3 == "poly", got3
+
+
+@pytest.mark.parametrize(
+    "random_state", [None, np.random.RandomState(0)], ids=["none", "randomstate"]
+)
+def test_regressors_share_folds(random_state):
+    # identical regressors see the same folds, so their meta-features match
+    rng = np.random.RandomState(1)
+    X = rng.normal(size=(100, 3))
+    y = X @ np.array([1.0, 2.0, 3.0]) + rng.normal(size=100)
+    stregr = StackingCVRegressor(
+        regressors=[KNeighborsRegressor(1), KNeighborsRegressor(1)],
+        meta_regressor=Ridge(),
+        random_state=random_state,
+        store_train_meta_features=True,
+    )
+    stregr.fit(X, y)
+    meta_features = stregr.train_meta_features_
+    np.testing.assert_array_equal(meta_features[:, 0], meta_features[:, 1])

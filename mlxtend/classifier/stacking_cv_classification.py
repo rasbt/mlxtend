@@ -241,6 +241,9 @@ class StackingCVClassifier(
             # cross-validation strategy
             final_cv.shuffle = self.shuffle
             final_cv.random_state = self.random_state
+        # Split once, so that every classifier sees the same folds even when
+        # the splitter shuffles without a fixed seed
+        splits = list(final_cv.split(X, y, groups))
 
         # Disable global input validation, because it causes issue when
         # pipelines are used that perform preprocessing on X. I.e., X may
@@ -276,7 +279,7 @@ class StackingCVClassifier(
                 X,
                 y,
                 groups=groups,
-                cv=final_cv,
+                cv=splits,
                 n_jobs=self.n_jobs,
                 **{param_name: fit_params},
                 verbose=self.verbose,

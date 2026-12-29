@@ -268,12 +268,13 @@ def association_rules(
             items = {item for itemset in frequent_items_dict for item in itemset}
             are_labels = items.issubset(df_orig.columns)
             are_positions = all(
-                isinstance(item, (int, np.integer))
-                and 0 <= item < len(df_orig.columns)
+                isinstance(item, (int, np.integer)) and 0 <= item < len(df_orig.columns)
                 for item in items
             )
-            if are_labels and are_positions and any(
-                df_orig.columns[item] != item for item in items
+            if (
+                are_labels
+                and are_positions
+                and any(df_orig.columns[item] != item for item in items)
             ):
                 raise ValueError(
                     "Itemsets contain ambiguous column identifiers. Set "

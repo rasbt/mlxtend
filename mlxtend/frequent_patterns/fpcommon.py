@@ -129,6 +129,7 @@ def generate_itemsets(
             lambda x: frozenset([colname_map[i] for i in x])
         )
 
+    res_df.attrs["mlxtend_use_colnames"] = colname_map is not None
     return res_df
 
 

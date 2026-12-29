@@ -41,6 +41,8 @@ def association_rules(
     min_threshold=0.8,
     support_only=False,
     return_metrics: list = _metrics,
+    *,
+    use_colnames: Optional[bool] = None,
 ) -> pd.DataFrame:
     """Generates a DataFrame of association rules including the
     metrics 'score', 'confidence', and 'lift'
@@ -59,6 +61,14 @@ def association_rules(
 
     null_values : bool (default: False)
       In case there are null values as NaNs in the original input data
+
+    use_colnames : bool or None (default: None)
+      When null_values=True, specify whether itemsets contain the original
+      column labels (True) or zero-based column positions (False).
+      By default, use the metadata from fpgrowth or fpmax when available;
+      otherwise infer the interpretation from df_orig. If both interpretations
+      are possible but refer to different columns, specify use_colnames
+      explicitly. Ignored when null_values=False or support_only=True.
 
     metric : string (default: 'confidence')
       Metric to evaluate if a rule is of interest.
@@ -239,7 +249,7 @@ def association_rules(
     values = df["support"].values
     frozenset_vect = np.vectorize(
         lambda x: frozenset(
-            int(item) if isinstance(item, np.generic) else item for item in x
+            int(item) if isinstance(item, np.integer) else item for item in x
         )
     )
     frequent_items_dict = dict(zip(frozenset_vect(keys), values))
@@ -249,22 +259,37 @@ def association_rules(
     rule_consequents = []
     rule_supports = []
 
-    # Define the disabled df, assign columns from original df to be the same on the disabled.
-    if null_values:
-        first_itemset = next(iter(frequent_items_dict.keys()))
-        df_orig = df_orig.copy()
-        disabled = df_orig.copy()
-        disabled = np.where(pd.isna(disabled), 1, np.nan) + np.where(
-            (disabled == 0) | (disabled == 1), np.nan, 0
-        )
-        disabled = pd.DataFrame(disabled)
-        if all(isinstance(key, str) for key in first_itemset):
-            disabled.columns = df_orig.columns
+    # Align the original and disabled data with the itemset identifiers.
+    if null_values and not support_only:
+        if use_colnames is None:
+            use_colnames = df.attrs.get("mlxtend_use_colnames")
 
-        if all(isinstance(key, (np.integer, int)) for key in first_itemset):
-            cols = np.arange(0, len(df_orig.columns), 1)
-            disabled.columns = cols
-            df_orig = df_orig.rename(columns=dict(zip(df_orig.columns, cols)))
+        if use_colnames is None:
+            items = {item for itemset in frequent_items_dict for item in itemset}
+            are_labels = items.issubset(df_orig.columns)
+            are_positions = all(
+                isinstance(item, (int, np.integer))
+                and 0 <= item < len(df_orig.columns)
+                for item in items
+            )
+            if are_labels and are_positions and any(
+                df_orig.columns[item] != item for item in items
+            ):
+                raise ValueError(
+                    "Itemsets contain ambiguous column identifiers. Set "
+                    "use_colnames=True for column labels or False for positions."
+                )
+
+            use_colnames = not are_positions
+
+        df_orig = df_orig.copy()
+        if not use_colnames:
+            df_orig.columns = range(len(df_orig.columns))
+
+        disabled = np.where(pd.isna(df_orig), 1, np.nan) + np.where(
+            (df_orig == 0) | (df_orig == 1), np.nan, 0
+        )
+        disabled = pd.DataFrame(disabled, columns=df_orig.columns)
 
     # iterate over all frequent itemsets
     for k in frequent_items_dict.keys():

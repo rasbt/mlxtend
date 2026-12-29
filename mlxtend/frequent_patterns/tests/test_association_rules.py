@@ -540,3 +540,107 @@ def test_with_empty_dataframe():
     df_freq = df_freq_items_with_colnames.iloc[:0]
     with pytest.raises(ValueError):
         association_rules(df_freq, len(df))
+
+
+@pytest.mark.parametrize("columns", [[1, 0], [10, 20], ["A", 0], [0, 1]])
+@pytest.mark.parametrize("use_colnames", [True, False])
+def test_nullability_with_relabelled_columns(columns, use_colnames):
+    data = [[1, 1], [1, 0], [0, 1], [0, 1], [1, np.nan]]
+    transactions = pd.DataFrame(data, columns=columns, dtype=float)
+    freq = fpgrowth(
+        transactions, min_support=0.1, null_values=True, use_colnames=use_colnames
+    )
+    rules = association_rules(
+        freq, len(transactions), transactions, null_values=True, min_threshold=0
+    )
+    first, second = columns if use_colnames else [0, 1]
+    forward = rules.loc[rules["antecedents"] == frozenset([first])].iloc[0]
+    reverse = rules.loc[rules["antecedents"] == frozenset([second])].iloc[0]
+    assert forward["consequents"] == frozenset([second])
+    assert reverse["consequents"] == frozenset([first])
+    np.testing.assert_allclose(forward["confidence"], 0.5)
+    np.testing.assert_allclose(reverse["confidence"], 1 / 3)
+    np.testing.assert_allclose(forward["representativity"], 0.8)
+    np.testing.assert_allclose(reverse["representativity"], 0.8)
+
+    # Confidence should also be invariant when used to filter rules.
+    selected = association_rules(
+        freq, len(transactions), transactions, null_values=True, min_threshold=0.45
+    )
+    assert selected["antecedents"].tolist() == [frozenset([first])]
+
+
+@pytest.mark.parametrize("use_colnames", [True, False])
+def test_nullability_explicit_itemset_labels(use_colnames):
+    transactions = pd.DataFrame(
+        [[1, 1], [1, 0], [0, 1], [0, 1], [1, np.nan]],
+        columns=[1, 0],
+        dtype=float,
+    )
+    freq = fpgrowth(
+        transactions, min_support=0.1, null_values=True, use_colnames=use_colnames
+    )
+    expected = association_rules(
+        freq, len(transactions), transactions, null_values=True, min_threshold=0
+    )
+    # Reconstructed itemsets may no longer have the miner's metadata.
+    freq.attrs.clear()
+    with pytest.raises(ValueError, match="use_colnames"):
+        association_rules(
+            freq, len(transactions), transactions, null_values=True, min_threshold=0
+        )
+
+    result = association_rules(
+        freq,
+        len(transactions),
+        transactions,
+        null_values=True,
+        min_threshold=0,
+        use_colnames=use_colnames,
+    )
+    pd.testing.assert_frame_equal(result, expected)
+
+
+@pytest.mark.parametrize(
+    "columns,use_colnames",
+    [(["A", "B"], True), ([10, 20], True), (["A", "B"], False), ([0, 1], True)],
+)
+def test_nullability_unambiguous_itemset_labels(columns, use_colnames):
+    transactions = pd.DataFrame(
+        [[1, 1], [1, 0], [0, 1], [0, 1], [1, np.nan]],
+        columns=columns,
+        dtype=float,
+    )
+    freq = fpgrowth(
+        transactions, min_support=0.1, null_values=True, use_colnames=use_colnames
+    )
+    expected = association_rules(
+        freq, len(transactions), transactions, null_values=True, min_threshold=0
+    )
+    freq.attrs.clear()
+    result = association_rules(
+        freq, len(transactions), transactions, null_values=True, min_threshold=0
+    )
+    pd.testing.assert_frame_equal(result, expected)
+
+
+
+def test_nullability_support_only_with_ambiguous_itemsets():
+    transactions = pd.DataFrame(
+        [[1, 1], [1, 0], [0, 1], [0, 1], [1, np.nan]],
+        columns=[1, 0],
+        dtype=float,
+    )
+    freq = fpgrowth(
+        transactions, min_support=0.1, null_values=True, use_colnames=True
+    )
+    freq.attrs.clear()
+    result = association_rules(
+        freq,
+        len(transactions),
+        transactions,
+        null_values=True,
+        support_only=True,
+        min_threshold=0,
+    )
+    np.testing.assert_allclose(result["support"], [0.25, 0.25])

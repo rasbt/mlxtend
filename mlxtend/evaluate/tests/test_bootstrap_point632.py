@@ -50,6 +50,17 @@ def test_oob():
     assert np.round(acc, 5) == 0.94667, np.round(acc, 5)
 
 
+def test_single_column_targets():
+    tree = DecisionTreeClassifier(random_state=0)
+    features = np.repeat([0, 1], 50).reshape(-1, 1)
+    labels = features.ravel()
+    for target in (labels, labels[:, None], pd.DataFrame(labels)):
+        scores = bootstrap_point632_score(
+            tree, features, target, n_splits=3, method="oob", random_seed=0
+        )
+        np.testing.assert_array_equal(scores, np.ones(3))
+
+
 def test_632():
     tree = DecisionTreeClassifier(random_state=123)
     scores = bootstrap_point632_score(tree, X, y, random_seed=123, method=".632")

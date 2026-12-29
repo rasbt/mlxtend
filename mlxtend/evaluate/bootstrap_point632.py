@@ -82,7 +82,7 @@ def bootstrap_point632_score(
 
     y : array-like, optional, default: None
         The target variable to try to predict in the case of
-        supervised learning.
+        supervised learning. A single-column target is treated as a 1D array.
 
     n_splits : int (default=200)
         Number of bootstrap iterations.
@@ -171,6 +171,9 @@ def bootstrap_point632_score(
         y = y.values
 
     _check_arrays(X, y)
+    # Avoid broadcasting (n, 1) targets against (n,) predictions.
+    if np.ndim(y) == 2 and y.shape[1] == 1:
+        y = y[:, 0]
 
     if clone_estimator:
         cloned_est = clone(estimator)

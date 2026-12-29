@@ -624,7 +624,6 @@ def test_nullability_unambiguous_itemset_labels(columns, use_colnames):
     pd.testing.assert_frame_equal(result, expected)
 
 
-
 def test_nullability_support_only_with_ambiguous_itemsets():
     transactions = pd.DataFrame(
         [[1, 1], [1, 0], [0, 1], [0, 1], [1, np.nan]],

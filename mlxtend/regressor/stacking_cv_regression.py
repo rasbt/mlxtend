@@ -200,6 +200,9 @@ class StackingCVRegressor(_BaseXComposition, RegressorMixin, TransformerMixin):
             # cross-validation strategy
             kfold.shuffle = self.shuffle
             kfold.random_state = self.random_state
+        # Split once, so that every regressor sees the same folds even when
+        # the splitter shuffles without a fixed seed
+        splits = list(kfold.split(X, y, groups))
         #
         # The meta_features are collection of the prediction data,
         # in shape of [n_samples, len(self.regressors)]. Each column
@@ -220,7 +223,7 @@ class StackingCVRegressor(_BaseXComposition, RegressorMixin, TransformerMixin):
                     X,
                     y,
                     groups=groups,
-                    cv=kfold,
+                    cv=splits,
                     verbose=self.verbose,
                     n_jobs=self.n_jobs,
                     **{param_name: fit_params},

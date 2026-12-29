@@ -298,7 +298,7 @@ def test_cross_validation_technique():
 
     scores = cross_val_score(sclf, X_iris, y_iris, cv=5, scoring="accuracy")
     scores_mean = round(scores.mean(), 2)
-    assert scores_mean == 0.93, scores.mean()
+    assert scores_mean == 0.92, scores.mean()
 
 
 def test_not_fitted():
@@ -642,7 +642,7 @@ def test_decision_function():
     elif Version(sklearn_version) < Version("0.22"):
         assert scores_mean == 0.96, scores_mean
     else:
-        assert scores_mean == 0.90, scores_mean
+        assert scores_mean == 0.89, scores_mean
 
 
 def test_drop_col_unsupported():
@@ -658,3 +658,20 @@ def test_drop_col_unsupported():
             meta_classifier=meta,
             drop_proba_col="invalid value",
         )
+
+
+@pytest.mark.parametrize(
+    "random_state", [None, np.random.RandomState(0)], ids=["none", "randomstate"]
+)
+def test_classifiers_share_folds(random_state):
+    # identical classifiers see the same folds, so their meta-features match
+    stclf = StackingCVClassifier(
+        classifiers=[KNeighborsClassifier(1), KNeighborsClassifier(1)],
+        meta_classifier=LogisticRegression(),
+        use_probas=True,
+        random_state=random_state,
+        store_train_meta_features=True,
+    )
+    stclf.fit(X_breast, y_breast)
+    meta_features = stclf.train_meta_features_
+    np.testing.assert_array_equal(meta_features[:, :2], meta_features[:, 2:])

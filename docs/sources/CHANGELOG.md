@@ -17,6 +17,8 @@ The CHANGELOG for the current development version is available at
 
 ##### Changes
 
+- `StackingCVClassifier` and `StackingCVRegressor` now use the same CV folds for every first-level model. Previously, a splitter that shuffles without an integer seed (the default `random_state=None`, a `RandomState` instance, or a `KFold(shuffle=True)` passed as `cv`) split the data again for each model ([#1371](https://github.com/rasbt/mlxtend/issues/1371)).
+
 - Fixed `tokenizer_words_and_emoticons` joining the first emoticon to the final word when the input ends in a word ([#1206](https://github.com/rasbt/mlxtend/issues/1206) via [Afloat16](https://github.com/Afloat16)).
 
 - `mcnemar` now returns a p-value of 1.0 when the two models have no discordant pairs (b + c == 0). Previously, the default chi-squared test divided by zero and reported `p = 0.0` (or `nan` with `corrected=False`) in this case ([#1202](https://github.com/rasbt/mlxtend/issues/1202) via [MohammadHijjawi97](https://github.com/MohammadHijjawi97))

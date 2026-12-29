@@ -27,6 +27,23 @@ def test_three_blobs_multi():
     assert (y_pred == y).all()
 
 
+def test_integer_distances_match_floating_point_fit():
+    # Initial centers for seed 0 are 1 and 16. In uint8, 16 squared wraps to 0.
+    for dtype, scale in [(np.uint8, 1), (np.int16, 16)]:
+        data = np.array([[0], [17], [1], [16]], dtype=dtype) * scale
+        model = Kmeans(k=2, max_iter=1, random_seed=0).fit(data)
+        np.testing.assert_array_equal(model.predict(data), [0, 1, 0, 1])
+        np.testing.assert_allclose(model.centroids_, np.array([[0.5], [16.5]]) * scale)
+
+
+def test_cluster_assignment_preserves_ties_and_strided_input():
+    model = Kmeans(k=2, max_iter=1, random_seed=0)
+    model.fit(np.array([[0.0], [2.0]]))
+    data = np.tile([0.0, 1.0, 2.0], 30001)[::-1, None]
+    expected = np.argmin(abs(data - model.centroids_.T), axis=1)
+    np.testing.assert_array_equal(model.predict(data), expected)
+
+
 def test_print_progress_1():
     km = Kmeans(k=3, max_iter=50, random_seed=1, print_progress=1)
     km.fit(X)

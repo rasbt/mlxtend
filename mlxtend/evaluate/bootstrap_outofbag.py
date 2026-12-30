@@ -64,7 +64,9 @@ class BootstrapOutOfBag(object):
 
         for _ in range(self.n_splits):
             train_idx = rng.choice(sample_idx, size=sample_idx.shape[0], replace=True)
-            test_idx = np.array(list(set_idx - set(train_idx)))
+            test_idx = np.array(
+                list(set_idx - set(train_idx)), dtype=sample_idx.dtype
+            )
             yield train_idx, test_idx
 
     def get_n_splits(self, X=None, y=None, groups=None):

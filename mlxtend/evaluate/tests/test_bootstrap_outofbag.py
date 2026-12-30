@@ -35,3 +35,14 @@ def test_invalid_splits():
 def test_get_n_splits():
     oob = BootstrapOutOfBag(n_splits=3, random_seed=123)
     assert oob.n_splits == 3
+
+
+def test_empty_test_idx_preserves_int_dtype():
+    X = np.arange(2)
+    saw_empty = False
+    for train_idx, test_idx in BootstrapOutOfBag(n_splits=10, random_seed=0).split(X):
+        assert test_idx.dtype == train_idx.dtype
+        assert X[test_idx].shape[0] == test_idx.shape[0]
+        if test_idx.size == 0:
+            saw_empty = True
+    assert saw_empty
